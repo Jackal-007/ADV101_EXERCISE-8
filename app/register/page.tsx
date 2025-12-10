@@ -14,31 +14,80 @@ export default function RegisterPage() {
     confirmPassword: ''
   })
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    setLoading(true)
 
     if (!formData.name || !formData.email || !formData.password) {
       setError('Please fill in all fields')
+      setLoading(false)
       return
     }
 
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match')
+      setLoading(false)
       return
     }
 
     if (formData.password.length < 6) {
       setError('Password must be at least 6 characters')
+      setLoading(false)
       return
     }
 
-    localStorage.setItem('isLoggedIn', 'true')
-    localStorage.setItem('userEmail', formData.email)
-    localStorage.setItem('userName', formData.name)
-    
-    router.push('/dashboard')
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          password: formData.password
+        })
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Registration failed')
+      }
+
+
+      const loginResponse = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password
+        })
+      })
+
+      const loginData = await loginResponse.json()
+
+      if (!loginResponse.ok) {
+        throw new Error(loginData.error || 'Auto-login failed')
+      }
+
+
+      localStorage.setItem('userName', formData.name)
+      localStorage.setItem('userEmail', formData.email)
+      
+
+      router.push('/dashboard')
+      
+    } catch (err: any) {
+      setError(err.message || 'Registration failed. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -115,8 +164,12 @@ export default function RegisterPage() {
           />
         </div>
         
-        <button type="submit" className="auth-button">
-          Create Account
+        <button 
+          type="submit" 
+          className="auth-button"
+          disabled={loading}
+        >
+          {loading ? 'Creating Account...' : 'Create Account'}
         </button>
         
         <div className="auth-link">

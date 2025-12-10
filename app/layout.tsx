@@ -1,25 +1,36 @@
-import type { Metadata } from 'next'
+'use client'
+
 import { Inter } from 'next/font/google'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import './globals.css'
-import Navbar from '@/app/components/Navbar'
 
 const inter = Inter({ subsets: ['latin'] })
-
-export const metadata: Metadata = {
-  title: 'Book Collection Manager',
-  description: 'Manage your personal book collection',
-}
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const pathname = usePathname()
+  
+  const showNavbar = pathname !== '/dashboard'
+  
   return (
     <html lang="en">
       <body className={inter.className}>
         <div className="container">
-          <Navbar />
+          {showNavbar && (
+            <nav className="navbar">
+              <Link href="/" className="logo">BookCollection</Link>
+              <div className="nav-links">
+                <Link href="/" className="nav-link">Home</Link>
+                <Link href="/login" className="nav-link">Login</Link>
+                <Link href="/register" className="nav-link">Register</Link>
+              </div>
+            </nav>
+          )}
+          
           {children}
         </div>
       </body>

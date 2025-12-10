@@ -12,20 +12,51 @@ export default function LoginPage() {
     password: ''
   })
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    setLoading(true)
 
     if (!formData.email || !formData.password) {
       setError('Please fill in all fields')
+      setLoading(false)
       return
     }
 
-    localStorage.setItem('isLoggedIn', 'true')
-    localStorage.setItem('userEmail', formData.email)
-    
-    router.push('/dashboard')
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password
+        })
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Login failed')
+      }
+
+
+      localStorage.setItem('userName', data.user.name)
+      localStorage.setItem('userEmail', data.user.email)
+      localStorage.setItem('userId', data.user.id)
+      localStorage.setItem('token', data.token)  
+      
+
+      router.push('/dashboard')
+      
+    } catch (err: any) {
+      setError(err.message || 'Login failed. Please check your credentials.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -76,8 +107,12 @@ export default function LoginPage() {
           />
         </div>
         
-        <button type="submit" className="auth-button">
-          Sign In
+        <button 
+          type="submit" 
+          className="auth-button"
+          disabled={loading}
+        >
+          {loading ? 'Signing In...' : 'Sign In'}
         </button>
         
         <div className="auth-link">

@@ -63,6 +63,11 @@ body {
   color: white;
 }
 
+.nav-link.active {
+  background: #4f46e5;
+  color: white;
+}
+
 .auth-container {
   background: white;
   border-radius: 20px;
